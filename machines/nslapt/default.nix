@@ -30,16 +30,15 @@
 
   requirePasswordForSudo = false;
 
-  services = {
-    asusd.enable = true;
-    usbmuxd.enable = true;
-  };
-
   extraNixosConfig = {
     imports = [
       (
         { ... }:
         {
+          services = {
+            asusd.enable = true;
+            usbmuxd.enable = true;
+          };
           nix.settings = {
             substituters = [
               "https://logsmart-cache.cachix.org"
@@ -52,7 +51,13 @@
               "gccarch-tigerlake"
             ];
           };
-          boot.kernelModules = [ "kvm-intel" ];
+          boot = {
+            kernelModules = [ "kvm-intel" ];
+            kernelParams = [
+              "i915.enable_psr=1"
+              "i915.enable_fbc=1"
+            ];
+          };
           hardware.nvidia.package = lib.mkForce pkgs.linuxPackages_latest.nvidiaPackages.legacy_580;
         }
       )

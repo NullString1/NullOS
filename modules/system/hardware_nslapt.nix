@@ -26,9 +26,9 @@
   ];
   boot.extraModulePackages = [ ];
   boot.extraModprobeConfig = ''
-    options snd-hda-intel model=auto
-    options iwlwifi power_save=0
-    options iwlmvm power_scheme=1
+    options snd-hda-intel model=auto power_save=1 power_save_controller=Y
+    options iwlwifi power_save=1
+    options iwlmvm power_scheme=2
   '';
 
   fileSystems."/" = {
@@ -48,7 +48,7 @@
   swapDevices = [
     {
       device = "/var/lib/swapfile";
-      size = 8 * 1024;
+      size = 16 * 1024;
     }
   ];
 

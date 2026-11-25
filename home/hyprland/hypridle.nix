@@ -7,7 +7,7 @@
       settings = {
         general = {
           before_sleep_cmd = "loginctl lock-session";
-          after_sleep_cmd = ''hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' '';
+          after_sleep_cmd = ''grep -q closed /proc/acpi/button/lid/*/state 2>/dev/null || hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' '';
           ignore_dbus_inhibit = false;
           lock_cmd = "pidof hyprlock || hyprlock";
         };

@@ -22,7 +22,7 @@ in
 with lib;
 {
   # Configure & Theme Waybar
-  home.packages = with pkgs; [ msr-tools ];
+  home.packages = optionals (!vars.laptopPowerManagement) [ pkgs.msr-tools ];
   programs = {
     waybar = {
       enable = true;
@@ -65,7 +65,9 @@ with lib;
           ++ [
             "cpu"
             "memory"
-            "custom/gpu-usage"
+          ]
+          ++ optionals (!vars.laptopPowerManagement) [ "custom/gpu-usage" ]
+          ++ [
             "disk"
             "network"
             "battery"
@@ -197,14 +199,27 @@ with lib;
                 fi
               fi
 
-              # RAPL MSR fallback
-              if [ -z "$power_now" ]; then
-                if command -v rdmsr >/dev/null 2>&1; then
-                  rapl_w=$(sudo bash -c 'start=$(rdmsr -d 0x611); sleep 1; end=$(rdmsr -d 0x611); esu=$((1<<($(rdmsr -d 0x606) >> 8 & 0x1f))); printf "%.2f W\n" $(echo "($end - $start) / $esu" | bc -l)' 2>/dev/null)
-                  if [ -n "$rapl_w" ] && [ "$rapl_w" != "0.00" ]; then
-                    power_now=" ~$rapl_w"
-                    power_text="~$rapl_w"
+              # RAPL powercap fallback (no sudo / no sleep)
+              if [ -z "$power_now" ] && [ -r /sys/class/powercap/intel-rapl:0/energy_uj ]; then
+                state_file="''${XDG_RUNTIME_DIR:-/tmp}/waybar-rapl-state"
+                now_ns=$(date +%s%N)
+                cur_uj=$(cat /sys/class/powercap/intel-rapl:0/energy_uj 2>/dev/null || echo "")
+                max_uj=$(cat /sys/class/powercap/intel-rapl:0/max_energy_range_uj 2>/dev/null || echo "0")
+                if [ -n "$cur_uj" ]; then
+                  if [ -f "$state_file" ]; then
+                    read -r prev_ns prev_uj < "$state_file" || true
+                    dt_ns=$((now_ns - prev_ns))
+                    duj=$((cur_uj - prev_uj))
+                    if [ "$duj" -lt 0 ] && [ "$max_uj" -gt 0 ]; then
+                      duj=$((duj + max_uj))
+                    fi
+                    if [ "$dt_ns" -gt 100000000 ] && [ "$duj" -ge 0 ]; then
+                      rapl_w=$(awk -v duj="$duj" -v dt="$dt_ns" 'BEGIN { printf "%.1f", (duj * 1000.0) / dt }')
+                      power_now=" ~$rapl_w W"
+                      power_text="~$rapl_w W"
+                    fi
                   fi
+                  printf "%s %s\n" "$now_ns" "$cur_uj" > "$state_file"
                 fi
               fi
 

@@ -1,4 +1,4 @@
-{ vars, ... }:
+{ lib, vars, ... }:
 {
   wayland.windowManager.hyprland.settings = {
     env = [
@@ -77,7 +77,12 @@
       {
         _args = [
           "AQ_DRM_DEVICES"
-          "/dev/dri/card1:/dev/dri/card2"
+          (
+            if vars.useNvidiaPrime then
+              "/dev/dri/by-path/pci-0000:00:02.0-card"
+            else
+              "/dev/dri/card1:/dev/dri/card2"
+          )
         ];
       }
       {
@@ -108,6 +113,14 @@
         _args = [
           "XDG_TERMINAL_EMULATOR"
           "${vars.terminal}"
+        ];
+      }
+    ]
+    ++ lib.optionals vars.useNvidiaPrime [
+      {
+        _args = [
+          "__EGL_VENDOR_LIBRARY_FILENAMES"
+          "/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json:/run/opengl-driver/share/glvnd/egl_vendor.d/10_nvidia.json"
         ];
       }
     ];

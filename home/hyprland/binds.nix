@@ -529,6 +529,22 @@ in
           { release = true; }
         ];
       }
+    ]
+    ++ lib.optionals vars.laptopPowerManagement [
+      {
+        _args = [
+          "switch:on:Lid Switch"
+          (lib.generators.mkLuaInline ''hl.dsp.dpms({ action = "off", monitor = "eDP-1" })'')
+          { locked = true; }
+        ];
+      }
+      {
+        _args = [
+          "switch:off:Lid Switch"
+          (lib.generators.mkLuaInline ''hl.dsp.dpms({ action = "on", monitor = "eDP-1" })'')
+          { locked = true; }
+        ];
+      }
     ];
   };
 }

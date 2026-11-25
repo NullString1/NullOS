@@ -228,14 +228,16 @@
           hostname,
           hardware,
           system ? "x86_64-linux",
-          chosenPkgs ? (import nixpkgs {
-            localSystem = system;
-            inherit overlays;
-            config = {
-              allowUnfree = true;
-              android_sdk.accept_license = true;
-            };
-          }),
+          chosenPkgs ? (
+            import nixpkgs {
+              localSystem = system;
+              inherit overlays;
+              config = {
+                allowUnfree = true;
+                android_sdk.accept_license = true;
+              };
+            }
+          ),
           extraModules ? [ ],
         }:
         let
@@ -409,7 +411,9 @@
                     inheritParentConfig = true;
                     configuration = {
                       services.xserver.videoDrivers = pkgs.lib.mkForce [ "modesetting" ];
+                      services.supergfxd.enable = pkgs.lib.mkForce false;
                       hardware.nvidia.prime.offload.enable = pkgs.lib.mkForce false;
+                      hardware.nvidia.prime.offload.enableOffloadCmd = pkgs.lib.mkForce false;
                       hardware.nvidia.powerManagement.enable = pkgs.lib.mkForce false;
                       boot.blacklistedKernelModules = [
                         "nouveau"
@@ -418,10 +422,16 @@
                         "nvidia_uvm"
                         "nvidia_modeset"
                       ];
-                      boot.kernelParams = [
-                        "i915.enable_psr=1"
-                        "i915.enable_fbc=1"
-                      ];
+                      boot.extraModprobeConfig = ''
+                        install nouveau /run/current-system/sw/bin/false
+                        install nvidia /run/current-system/sw/bin/false
+                        install nvidia_drm /run/current-system/sw/bin/false
+                        install nvidia_uvm /run/current-system/sw/bin/false
+                        install nvidia_modeset /run/current-system/sw/bin/false
+                      '';
+                      services.udev.extraRules = ''
+                        ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", ATTR{power/control}="auto", ATTR{remove}="1"
+                      '';
                       powerManagement.cpuFreqGovernor = pkgs.lib.mkForce "powersave";
                     };
                   };
