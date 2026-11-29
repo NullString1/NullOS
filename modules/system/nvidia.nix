@@ -11,6 +11,14 @@ let
 in
 {
   services.xserver.videoDrivers = mkIf vars.useNvidia [ "nvidia" ];
+
+  # Aquamarine (Hyprland's backend) splits AQ_DRM_DEVICES on ':', so by-path
+  # links such as /dev/dri/by-path/pci-0000:00:02.0-card cannot be used to pin
+  # Hyprland to the iGPU. Expose a colon-free, boot-stable alias instead and
+  # point Hyprland at it (see home/hyprland/env.nix).
+  services.udev.extraRules = mkIf vars.useNvidiaPrime ''
+    SUBSYSTEM=="drm", KERNEL=="card[0-9]*", ATTRS{vendor}=="0x8086", SYMLINK+="dri/intel-card"
+  '';
   services.supergfxd = {
     enable = vars.useNvidiaPrime;
     settings = mkIf vars.laptopPowerManagement {

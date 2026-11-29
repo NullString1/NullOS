@@ -79,7 +79,9 @@
           "AQ_DRM_DEVICES"
           (
             if vars.useNvidiaPrime then
-              "/dev/dri/by-path/pci-0000:00:02.0-card"
+              # Colon-free alias created by modules/system/nvidia.nix; AQ_DRM_DEVICES
+              # is split on ':', so by-path links cannot be used here.
+              "/dev/dri/intel-card"
             else
               "/dev/dri/card1:/dev/dri/card2"
           )
