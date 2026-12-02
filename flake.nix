@@ -140,7 +140,7 @@
             if final.stdenv.hostPlatform.system == "x86_64-linux" then
               oc.override {
                 node_modules = oc.node_modules.override {
-                  hash = "sha256-eRMU1U6cwVEstQxH6EiAURqgQUMpNC9NbEoYolgIgwg=";
+                  hash = "sha256-9UT1bxXzWyavSQuQed8P7jBGd21qIPQYIA7fnn2K2jI=";
                 };
               }
             else

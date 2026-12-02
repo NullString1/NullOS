@@ -14,6 +14,7 @@
   ];
 
   boot.initrd.availableKernelModules = [
+    "nvme"
     "xhci_pci"
     "ahci"
     "usb_storage"
@@ -24,12 +25,12 @@
   boot.extraModulePackages = [ ];
 
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/b1927377-fa75-4407-9667-a30b0353fa61";
+    device = "/dev/disk/by-uuid/6cce6ca1-9356-4e8a-9fe0-f905d7758e41";
     fsType = "ext4";
   };
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/A257-37B5";
+    device = "/dev/disk/by-uuid/DF48-0488";
     fsType = "vfat";
     options = [
       "fmask=0077"
@@ -39,16 +40,6 @@
 
   fileSystems."/run/mount/sda2" = {
     device = "/dev/disk/by-uuid/A87A252203143D6A";
-    fsType = "ntfs3";
-    options = [
-      "uid=1000"
-      "gid=100"
-      "nofail"
-    ];
-  };
-
-  fileSystems."/run/mount/sda3" = {
-    device = "/dev/disk/by-uuid/FEFC81F95F036D54";
     fsType = "ntfs3";
     options = [
       "uid=1000"

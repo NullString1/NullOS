@@ -26,25 +26,7 @@ with lib;
   programs = {
     waybar = {
       enable = true;
-      package =
-        (pkgs.waybar.override {
-          cavaSupport = false;
-          runTests = false;
-        }).overrideAttrs
-          (oldAttrs: {
-            version = "git-master";
-            src = pkgs.fetchFromGitHub {
-              owner = "Alexays";
-              repo = "Waybar";
-              # Pinned 2026-09-17 (was floating `master`, which breaks the
-              # build on every upstream commit due to the fixed hash).
-              rev = "1687ec724a89756e79371784a2ba3f9700f8e5c6";
-              hash = "sha256-OJBVQSIpW0Ozb3czGP3+TQyDC5BBqMQtx2asPsspFHo=";
-            };
-            doInstallCheck = false;
-            doCheck = false;
-            buildInputs = oldAttrs.buildInputs ++ [ pkgs.modemmanager ];
-          });
+      package = pkgs.waybar;
       settings = [
         {
           layer = "top";
