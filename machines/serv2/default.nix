@@ -65,6 +65,16 @@ in
       "d /var/log 0755 root root -"
     ];
 
+    # Ensure /mdata/garage dirs exist with garage:garage ownership (avoids tmpfiles unsafe transition under /mdata)
+    system.activationScripts.garageDirs = {
+      deps = [ "users" "groups" ];
+      text = ''
+        if mountpoint -q /mdata; then
+          install -d -m 0750 -o garage -g garage /mdata/garage /mdata/garage/meta /mdata/garage/data
+        fi
+      '';
+    };
+
     # Networking: OCI uses DHCP on enp0s6
     networking.interfaces.enp0s6.useDHCP = true;
     networking.firewall = {
@@ -83,16 +93,66 @@ in
       nullstring1 = {
         openssh.authorizedKeys.keys = authorizedKeys;
       };
+      garage = {
+        isSystemUser = true;
+        group = "garage";
+      };
     };
+    users.groups.garage = { };
 
-    # Sops secrets for tunnels
+    # Sops secrets for tunnels and Garage
     sops.secrets.cloudflaredTunnelToken = { };
     sops.secrets.comtrakTunnelToken = {
       owner = "nullstring1";
     };
+    sops.secrets.garageEnv = { };
+
+    # Garage v2 S3 object storage (dedicated instance on /mdata, exposed via cloudflared)
+    # Uses 4900-4903 on loopback to avoid colliding with comtrak-garage (3900/3902/3903).
+    services.garage = {
+      enable = true;
+      package = pkgs.garage_2;
+      environmentFile = config.sops.secrets.garageEnv.path;
+      settings = {
+        metadata_dir = "/mdata/garage/meta";
+        data_dir = [
+          {
+            path = "/mdata/garage/data";
+            capacity = "25G";
+          }
+        ];
+        db_engine = "lmdb";
+        replication_factor = 1;
+        rpc_bind_addr = "127.0.0.1:4901";
+        rpc_public_addr = "127.0.0.1:4901";
+        s3_api = {
+          s3_region = "garage";
+          api_bind_addr = "127.0.0.1:4900";
+          root_domain = ".s3.nullstring.one";
+        };
+        s3_web = {
+          bind_addr = "127.0.0.1:4902";
+          root_domain = ".files.nullstring.one";
+        };
+        admin = {
+          api_bind_addr = "127.0.0.1:4903";
+        };
+      };
+    };
 
     # System services
     systemd.services = {
+      # Ensure Garage runs as static user (matching /mdata/garage ownership) after /mdata mounts
+      garage = {
+        requires = [ "mdata.mount" ];
+        after = [ "mdata.mount" ];
+        serviceConfig = {
+          DynamicUser = lib.mkForce false;
+          User = "garage";
+          Group = "garage";
+        };
+      };
+
       # Comtrak Cloudflare tunnel
       comtrak-tunnel = {
         description = "Comtrak Cloudflare Tunnel";
